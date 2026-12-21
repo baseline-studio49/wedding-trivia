@@ -56,6 +56,10 @@ const UI={
  won:{de:'{w} kennt uns am besten!',en:'{w} knows us best!',cs:'{w} nás zná nejlépe!'},
  thanks:{de:'Danke fürs Mitspielen!',en:'Thanks for playing!',cs:'Díky za hru!'},
  again:{de:'Nochmal spielen',en:'Play again',cs:'Hrát znovu'},
+ eachBtn:{de:'Wer kennt jeden von uns am besten?',en:'Who knows each of us best?',cs:'Kdo zná nejlépe každého z nás?'},
+ knowsA:{de:'Wer kennt {A} am besten?',en:'Who knows {A} best?',cs:'{A}: kdo zná nejlépe?'},
+ knowsB:{de:'Wer kennt {B} am besten?',en:'Who knows {B} best?',cs:'{B}: kdo zná nejlépe?'},
+
  relayOk:{de:'Verbunden',en:'Connected',cs:'Připojeno'},
  relayWait:{de:'Verbinde…',en:'Connecting…',cs:'Připojuji…'},
  relayNo:{de:'Keine Verbindung – Internet prüfen. Tipp-Modus funktioniert trotzdem.',en:'No connection – check the internet. Tapping mode still works.',cs:'Bez připojení – zkontrolujte internet. Režim klepání funguje i tak.'},
@@ -78,7 +82,7 @@ const norm=d=>{
  const tx=v=>typeof v==='string'?{de:'',en:v,cs:''}:Object.assign({de:'',en:'',cs:''},v);
  d.every=d.every||1;
  d.langs=Array.isArray(d.langs)&&d.langs.length?ALL.filter(l=>d.langs.includes(l)):[...ALL];
- d.qs=(d.qs||[]).map(q=>({q:tx(q.q),opts:(q.opts||[]).map(tx),ok:q.ok|0}));
+ d.qs=(d.qs||[]).map(q=>({q:tx(q.q),opts:(q.opts||[]).map(tx),ok:q.ok|0,who:['A','B','AB'].includes(q.who)?q.who:'AB'}));
  return d};
 const store={get:(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let data=norm(JSON.parse(document.getElementById('quizdata').textContent));
@@ -130,6 +134,8 @@ function connect(list,onUp,onMsg,subs){
 const base=()=>TOPIC+game.code+'/';
 const joinUrl=()=>{const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('g',game.code);
  if(PARAMS.get('bk'))u.searchParams.set('bk',PARAMS.get('bk'));else u.searchParams.set('b',String(game.bi||0));return u.toString()};
+const STALE=120000; /* a phone silent this long has left: it is taken off the scoreboard */
+const prune=()=>{const now=Date.now(),n=game.players.length;game.players=game.players.filter(x=>!x.ph||now-(seen[x.id]||0)<STALE);if(game.players.length!==n){save();if(game.phase==='board'||game.phase==='start')render()}};
 const liveIds=()=>{const now=Date.now();return new Set(Object.keys(seen).filter(id=>now-seen[id]<15000))};
 const answers=()=>Object.entries(ans[game.r]||{}).map(([id,a])=>({id,k:a.k,ms:a.ms}));
 function save(){store.set('wt-game',game)}
@@ -144,6 +150,8 @@ function hostMsg(t,m){
   const x=game.players.find(y=>y.id===id);
   if(x)x.n=n;else{game.players.push({id,n,s:0,g:0,ph:1});save()}
   if(!was){send();if(game.phase==='start')drawJoined();if(game.phase==='q')drawCount()}
+ }else if(kind==='bye'){
+  if(seen[id])seen[id]=Date.now()-STALE+10000; /* gone in 10 s unless they come straight back */
  }else if(kind==='ans'){
   if(game.phase!=='q'||m.r!==game.r)return;
   seen[id]=Date.now();
@@ -201,7 +209,7 @@ function render(){
   $('fAdd').onsubmit=e=>{e.preventDefault();const n=$('pName').value.trim();if(n&&!game.players.some(x=>!x.ph&&x.n===n)){game.players.push({id:'m:'+rid(),n,s:0,g:0});render();$('pName').focus()}};
   app.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{game.players=game.players.filter(x=>x.id!==b.dataset.rm);render()});
   $('bStart').onclick=()=>{if(!N)return go('edit');startGame()};
-  const r=$('bReset');if(r)r.onclick=()=>{game.players.forEach(x=>{x.s=0;x.g=0});render()};
+  const r=$('bReset');if(r)r.onclick=()=>{game.players.forEach(x=>{x.s=0;x.g=0;x.a=0;x.b=0});render()};
  }
  else if(p==='q'||p==='reveal'){
   const os=opts(q),rev=p==='reveal';
@@ -235,17 +243,38 @@ function render(){
   app.innerHTML=`<section class="final"><h1>${s.length?ml(UI.won,{w:s[0].n}):ml(UI.thanks)}</h1>
   ${s.length?`<div class="pod">${pl.map((x,k)=>x?`<div><p>${esc(x.n)}<br><span class="muted">${x.s}</span></p><div class="blk" style="height:${h[k]}px;background:${c[k]}">${n[k]}</div></div>`:'<div></div>').join('')}</div>`:''}
   ${s.length>3?`<p class="center muted">${s.slice(3).map((x,k)=>`${k+4}. ${esc(x.n)} (${x.s})`).join(' · ')}</p>`:''}
-  <div class="center row" style="justify-content:center"><button class="big" id="bAgain">${ml(UI.again,{},'flat')}</button><button class="ghost" id="bBack">${esc(one(UI.home))}</button></div></section>
+  <div class="center row" style="justify-content:center">${s.length?`<button class="big" id="bEach">${ml(UI.eachBtn,{},'flat')}</button>`:''}<button class="ghost" id="bAgain">${esc(one(UI.again))}</button><button class="ghost" id="bBack">${esc(one(UI.home))}</button></div></section>
   <div class="confetti">${Array.from({length:70},(_,k)=>`<i style="left:${Math.random()*100}%;background:${['#f2b84b','#f7c9d4','#fff','#e8505b','#14a39a'][k%5]};animation-duration:${2.5+Math.random()*3}s;animation-delay:${Math.random()*2}s"></i>`).join('')}</div>`;
   $('bAgain').onclick=startGame;
   $('bBack').onclick=()=>go('start');
+  const be=$('bEach');if(be)be.onclick=()=>go('final2');
+ }
+ else if(p==='final2'){
+  const col=(k,key)=>{const s=[...game.players].filter(x=>(x[k]||0)>0).sort((x,y)=>(y[k]||0)-(x[k]||0)).slice(0,5);
+   return `<div class="each"><h2>${ml(UI[key])}</h2>${s.length?`<ol>${s.map((x,j)=>`<li class="${j?'':'top'}"><span>${j?j+1:'👑'}</span><b>${esc(x.n)}</b><em>${x[k]|0}</em></li>`).join('')}</ol>`:`<p class="muted">–</p>`}</div>`};
+  app.innerHTML=`<section class="final"><div class="eachrow">${col('a','knowsA')}${col('b','knowsB')}</div>
+  <div class="center row" style="justify-content:center"><button class="ghost" id="bBackF">←</button><button class="ghost" id="bBack">${esc(one(UI.home))}</button></div></section>`;
+  $('bBackF').onclick=()=>go('final');$('bBack').onclick=()=>go('start');
  }
  else if(p==='edit') editor();
  send();
+ refit();
 }
 
+
+/* shrink text step by step until nothing on the big screen is cut off */
+const fitScreen=()=>{
+ const b=document.body;b.style.setProperty('--k',1);
+ if(!b.classList.contains('fit'))return;
+ const m=document.querySelector('main');
+ const over=()=>m.scrollHeight>m.clientHeight+1||document.documentElement.scrollHeight>innerHeight+1||[...document.querySelectorAll('.fit .tile,.fit .lb,.fit .qtext')].some(t=>t.scrollHeight>t.clientHeight+1);
+ let k=1;while(over()&&k>0.35){k=Math.round((k-0.05)*100)/100;b.style.setProperty('--k',k)}
+};
+let fitRaf=0;const refit=()=>{cancelAnimationFrame(fitRaf);fitRaf=requestAnimationFrame(fitScreen)};
+addEventListener('resize',refit);document.addEventListener('fullscreenchange',refit);document.fonts&&document.fonts.ready.then(refit);
 const board=()=>game.players.length>0&&((game.i+1)%(data.every||1)===0||game.i+1>=data.qs.length);
-function startGame(){game.players.forEach(x=>{x.s=0;x.g=0});game.gid=rid();game.i=0;ask()}
+const credit=(x,p)=>{const w=(data.qs[game.i]||{}).who||'AB';x.s+=p;x.g=p;if(w.includes('A'))x.a=(x.a||0)+p;if(w.includes('B'))x.b=(x.b||0)+p};
+function startGame(){game.players.forEach(x=>{x.s=0;x.g=0;x.a=0;x.b=0});game.gid=rid();game.i=0;ask()}
 function ask(){game.left=data.time;game.right=[];game.res={};game.r=game.gid+'.'+game.i;game.players.forEach(x=>x.g=0);go('q')}
 function reveal(){
  clearInterval(tick);game.left=0;
@@ -253,11 +282,11 @@ function reveal(){
  const as=answers(),right=as.filter(a=>a.k===q.ok).sort((a,b)=>a.ms-b.ms);
  game.res={};
  as.forEach(a=>game.res[a.id]={k:a.k,p:0});
- right.forEach((a,j)=>{const x=game.players.find(y=>y.id===a.id);const p=PTS(j);game.res[a.id].p=p;if(x){x.s+=p;x.g=p}});
+ right.forEach((a,j)=>{const x=game.players.find(y=>y.id===a.id);const p=PTS(j);game.res[a.id].p=p;if(x)credit(x,p)});
  go('reveal');
 }
 function score(){
- game.right.forEach((id,j)=>{const x=game.players.find(y=>y.id===id);if(x){const p=PTS(j);x.s+=p;x.g=p}});
+ game.right.forEach((id,j)=>{const x=game.players.find(y=>y.id===id);if(x)credit(x,PTS(j))});
  game.right=[];
  if(board())go('board');else if(game.i+1<data.qs.length){game.i++;ask()}else go('final');
 }
@@ -265,7 +294,7 @@ function score(){
 /* the state every phone needs; kept on the relay ("retained") so late joiners get it too */
 function send(){
  if(IS_PLAYER||!client||relay!=='ok')return;
- const p=game.phase,ph=['q','reveal','board','final'].includes(p)?p:'lobby',q=data.qs[game.i];
+ const p=game.phase,ph=p==='final2'?'final':['q','reveal','board','final'].includes(p)?p:'lobby',q=data.qs[game.i];
  const st={r:game.r,ph,i:game.i,n:data.qs.length,left:game.left,L:data.langs,a:data.a,b:data.b,
   q:ph==='lobby'||!q?null:{q:filled(q.q),o:opts(q).map(x=>[x.k,filled(x.o)])},
   ok:p==='q'||!q?null:q.ok,
@@ -282,7 +311,7 @@ function editor(){
  <div class="three"><div><label class="l" for="eA">Name for {A}</label><input id="eA" value="${esc(data.a)}"></div><div><label class="l" for="eB">Name for {B}</label><input id="eB" value="${esc(data.b)}"></div><div><label class="l" for="eT">Seconds per question</label><select id="eT">${[10,12,15,20,30,45,60].map(t=>`<option ${t==data.time?'selected':''}>${t}</option>`).join('')}</select></div><div><label class="l" for="eV">Scoreboard after every</label><select id="eV">${[1,3,5,10].map(t=>`<option value="${t}" ${t==data.every?'selected':''}>${t===1?'question':t+' questions'}</option>`).join('')}</select></div></div>
  <div class="langs" role="group" aria-label="Languages shown in the game"><span class="l" style="align-self:center">Show in the game:</span>${ALL.map(l=>`<label><input type="checkbox" id="lg_${l}" data-lg="${l}" ${data.langs.includes(l)?'checked':''}>${LN[l]}</label>`).join('')}</div>
  <div id="qlist">${data.qs.map((q,i)=>`<div class="card"><div class="head"><strong>Question ${i+1}</strong>
-  <button class="ghost" data-up="${i}" aria-label="Move question ${i+1} up" ${i?'':'disabled'}>↑</button><button class="ghost" data-dn="${i}" aria-label="Move question ${i+1} down" ${i<data.qs.length-1?'':'disabled'}>↓</button><button class="ghost" data-ab="${i}">{A} or {B}</button><button class="ghost" data-del="${i}" aria-label="Delete question ${i+1}">Delete</button></div>
+  <button class="ghost" data-up="${i}" aria-label="Move question ${i+1} up" ${i?'':'disabled'}>↑</button><button class="ghost" data-dn="${i}" aria-label="Move question ${i+1} down" ${i<data.qs.length-1?'':'disabled'}>↓</button><select data-who="${i}" aria-label="Question ${i+1} counts toward" style="width:auto;min-height:40px;padding:4px 8px"><option value="A" ${q.who==='A'?'selected':''}>About ${esc(data.a)}</option><option value="B" ${q.who==='B'?'selected':''}>About ${esc(data.b)}</option><option value="AB" ${q.who==='AB'?'selected':''}>About both</option></select><button class="ghost" data-ab="${i}">{A} or {B}</button><button class="ghost" data-del="${i}" aria-label="Delete question ${i+1}">Delete</button></div>
   ${tri(q.q,`q${i}`,`Question ${i+1}`)}
   ${[0,1,2,3].map(k=>`<div class="opt"><label style="background:${COL[k]}" title="Mark as right answer"><input type="radio" name="ok${i}" data-ok="${i}" value="${k}" ${q.ok===k?'checked':''} aria-label="${SHN[k]} is the right answer"></label>${tri(q.opts[k]||{},`o${i}_${k}`,`Question ${i+1}, ${SHN[k]} answer`)}</div>`).join('')}</div>`).join('')}</div>
  <button class="ghost" id="bAdd">+ Add question</button>
@@ -298,13 +327,14 @@ function editor(){
   if(m=f.match(/^q(\d+)$/))data.qs[+m[1]].q[l]=el.value;
   else if(m=f.match(/^o(\d+)_(\d)$/)){const q=data.qs[+m[1]],k=+m[2];while(q.opts.length<=k)q.opts.push({de:'',en:'',cs:''});q.opts[k][l]=el.value}
   touch()});
+ app.querySelectorAll('[data-who]').forEach(el=>el.onchange=()=>{data.qs[+el.dataset.who].who=el.value;touch()});
  app.querySelectorAll('[data-ok]').forEach(el=>el.onchange=()=>{data.qs[+el.dataset.ok].ok=+el.value;touch()});
  const mv=(i,j)=>{const a=data.qs;[a[i],a[j]]=[a[j],a[i]];dirty=true;editor()};
  app.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>mv(+b.dataset.up,+b.dataset.up-1));
  app.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>mv(+b.dataset.dn,+b.dataset.dn+1));
  app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{data.qs.splice(+b.dataset.del,1);dirty=true;editor()});
  app.querySelectorAll('[data-ab]').forEach(b=>b.onclick=()=>{const q=data.qs[+b.dataset.ab];q.opts=[{de:'{A}',en:'{A}',cs:'{A}'},{de:'{B}',en:'{B}',cs:'{B}'}];if(q.ok>1)q.ok=0;dirty=true;editor()});
- $('bAdd').onclick=()=>{data.qs.push({q:{de:'',en:'',cs:''},opts:[0,1,2,3].map(()=>({de:'',en:'',cs:''})),ok:0});dirty=true;editor();$(`q${data.qs.length-1}_de`).focus()};
+ $('bAdd').onclick=()=>{data.qs.push({q:{de:'',en:'',cs:''},opts:[0,1,2,3].map(()=>({de:'',en:'',cs:''})),ok:0,who:'AB'});dirty=true;editor();$(`q${data.qs.length-1}_de`).focus()};
  $('bPlay').onclick=()=>{game.i=Math.min(game.i,Math.max(0,data.qs.length-1));go('start')};
  $('bSave').onclick=()=>{
   const has=o=>ALL.some(l=>String(o[l]||'').trim());
@@ -315,8 +345,11 @@ function editor(){
 }
 
 /* ================= PLAYER (phone) ================= */
-let me={id:store.get('wt-pid',''),n:store.get('wt-name','')},hs=null,curR='',t0=0,myAns=null,joined=!!me.n;
-if(!me.id){me.id=rid()+rid();store.set('wt-pid',me.id)}
+/* a player's id lives only as long as this browser tab: reloading keeps your points,
+   closing the game and scanning again starts you fresh at 0 */
+const tab={get:(k,d)=>{try{const v=sessionStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>{try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let me={id:tab.get('wt-pid',''),n:store.get('wt-name','')},hs=null,curR='',t0=0,myAns=null,joined=!!me.n;
+if(!me.id){me.id=rid()+rid();tab.set('wt-pid',me.id)}
 const pbase=()=>TOPIC+String(PARAMS.get('g')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8)+'/';
 const hello=()=>{if(client&&relay==='ok'&&joined)client.publish(pbase()+'join',JSON.stringify({id:me.id,n:me.n}),{qos:0})};
 
@@ -325,7 +358,7 @@ function playerMsg(t,st){
  if(Array.isArray(st.L))data.langs=ALL.filter(l=>st.L.includes(l));
  if(st.a)data.a=String(st.a);if(st.b)data.b=String(st.b);
  const r=String(st.r||'');
- if(st.ph==='q'&&r!==curR){curR=r;t0=Date.now();myAns=store.get('wt-ans',{})[r]||null}
+ if(st.ph==='q'&&r!==curR){curR=r;t0=Date.now();myAns=tab.get('wt-ans',{})[r]||null}
  const changed=!hs||hs.ph!==st.ph||hs.r!==st.r;
  hs=st;
  if(changed)phone();else{const l=$('pleft');if(l)l.textContent=st.left>0?`⏱ ${st.left}`:''}
@@ -354,7 +387,7 @@ function phone(){
   app.innerHTML=`<section class="ph">${top}<div class="grid">${os.map((x,n)=>`<button class="tile" data-k="${x.k|0}" style="background:${COL[n]}">${SH[n]}${ml(x.o||{})}</button>`).join('')}</div></section>`;
   app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{
    if(myAns)return;myAns={k:+b.dataset.k,ms:Date.now()-t0};
-   const saved=store.get('wt-ans',{});saved[curR]=myAns;store.set('wt-ans',Object.fromEntries(Object.entries(saved).slice(-5)));
+   const saved=tab.get('wt-ans',{});saved[curR]=myAns;tab.set('wt-ans',Object.fromEntries(Object.entries(saved).slice(-5)));
    if(client)client.publish(pbase()+'ans',JSON.stringify({id:me.id,r:curR,k:myAns.k,ms:myAns.ms}),{qos:1});
    phone()});
   return;
@@ -386,12 +419,15 @@ if(IS_PLAYER){
  const list=[...BROKERS.slice(bi),...BROKERS.slice(0,bi)];
  connect(list,ok=>{if(ok)hello();phone()},playerMsg,()=>pbase()+'state');
  setInterval(hello,5000);
+ addEventListener('pagehide',()=>{if(client&&joined)try{client.publish(pbase()+'bye',JSON.stringify({id:me.id}),{qos:0})}catch(e){}});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')hello()});
 }else{
  connect(BROKERS,(ok,i)=>{
   if(ok&&typeof i==='number'&&!PARAMS.get('bk')&&game.bi!==i){game.bi=i;save()}
   if(game.phase==='start'){drawRelay();drawQR()}
   if(ok)send();
- },hostMsg,()=>[base()+'join',base()+'ans']);
- setInterval(()=>{if(game.phase!=='q')send();if(game.phase==='start')drawJoined();if(game.phase==='q')drawCount()},3000);
+ },hostMsg,()=>[base()+'join',base()+'ans',base()+'bye']);
+ game.players.forEach(x=>{if(x.ph)seen[x.id]=Date.now()-15000});
+ setInterval(()=>{prune();if(game.phase!=='q')send();if(game.phase==='start')drawJoined();if(game.phase==='q')drawCount()},3000);
 }
 }
