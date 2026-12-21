@@ -10,4 +10,4 @@ A wedding trivia game in German, English and Czech.
 
 Phones and the big screen talk through a free public MQTT relay (broker.emqx.io, with broker.hivemq.com and test.mosquitto.org as fallbacks). Test it before the event.
 
-Questions live in `index.html` (the `quizdata` block). The in-page editor saves changes only in the browser you edit in.
+Questions live in `docs/index.html` (the `quizdata` block). The in-page editor saves changes only in the browser you edit in.
