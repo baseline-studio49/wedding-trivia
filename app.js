@@ -11,7 +11,7 @@ const SH=[
  '<svg viewBox="0 0 24 24"><path d="M12 2l9 10-9 10-9-10z"/></svg>'];
 const COL=['var(--c0)','var(--c1)','var(--c2)','var(--c3)'];
 const SHN=['Heart','Ring','Star','Diamond'];
-const ALL=['de','en','cs'];
+const ALL=['en','de','cs'];
 const LN={de:'Deutsch',en:'English',cs:'Čeština'};
 const BG={de:'DE',en:'EN',cs:'CZ'};
 const PTS=rank=>Math.max(10,100-3*rank); /* 1st right answer 100, then 97, 94 … */
@@ -277,7 +277,7 @@ const tri=(o,id,aria)=>`<div class="tri">${ALL.map(l=>`<label><b>${BG[l]}</b><in
 
 function editor(){
  app.innerHTML=`<section class="ed"><h1>Edit the quiz</h1>
- <p class="muted">Each question and answer has a German (DE), English (EN) and Czech (CZ) box. Write {A} or {B} anywhere to show your names. Tick the coloured square next to the right answer. Leave an answer empty to use fewer than four. Changes are saved in this browser, so edit on the computer you'll use for the big screen.</p>
+ <p class="muted">Each question and answer has a English (EN), German (DE) and Czech (CZ) box. Write {A} or {B} anywhere to show your names. Tick the coloured square next to the right answer. Leave an answer empty to use fewer than four. Changes are saved in this browser, so edit on the computer you'll use for the big screen.</p>
  <div class="three"><div><label class="l" for="eA">Name for {A}</label><input id="eA" value="${esc(data.a)}"></div><div><label class="l" for="eB">Name for {B}</label><input id="eB" value="${esc(data.b)}"></div><div><label class="l" for="eT">Seconds per question</label><select id="eT">${[10,12,15,20,30,45,60].map(t=>`<option ${t==data.time?'selected':''}>${t}</option>`).join('')}</select></div><div><label class="l" for="eV">Scoreboard after every</label><select id="eV">${[1,3,5,10].map(t=>`<option value="${t}" ${t==data.every?'selected':''}>${t===1?'question':t+' questions'}</option>`).join('')}</select></div></div>
  <div class="langs" role="group" aria-label="Languages shown in the game"><span class="l" style="align-self:center">Show in the game:</span>${ALL.map(l=>`<label><input type="checkbox" id="lg_${l}" data-lg="${l}" ${data.langs.includes(l)?'checked':''}>${LN[l]}</label>`).join('')}</div>
  <div id="qlist">${data.qs.map((q,i)=>`<div class="card"><div class="head"><strong>Question ${i+1}</strong>
