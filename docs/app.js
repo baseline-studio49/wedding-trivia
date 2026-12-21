@@ -179,6 +179,7 @@ function drawCount(){
 
 function render(){
  clearInterval(tick);chrome();
+ document.body.classList.toggle('fit',!IS_PLAYER&&['q','reveal','board'].includes(game.phase));
  if(IS_PLAYER)return phone();
  save();
  const p=game.phase,q=data.qs[game.i],N=data.qs.length;

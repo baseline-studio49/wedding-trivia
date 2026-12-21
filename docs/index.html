@@ -158,6 +158,43 @@ label.l{font-size:14px;color:var(--soft);font-weight:700;display:block;margin-bo
 .langs input{width:22px;height:22px;min-height:0;accent-color:var(--gold)}
 .save{position:sticky;bottom:0;background:var(--bg);padding:12px 0;border-top:1px solid var(--line)}
 .note{font-size:14px;color:var(--soft)}
+
+/* big screen: question, answer and scoreboard fit the window without scrolling */
+@media(min-width:760px){
+body.fit{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+body.fit header{padding-block:6px;flex:none}
+body.fit header b{font-size:18px}
+body.fit header button{min-height:34px;padding:4px 12px;font-size:13px}
+body.fit main{flex:1;min-height:0;width:100%;max-width:1500px;display:flex;flex-direction:column;padding-block:clamp(8px,1.6vh,22px)}
+.fit .top{flex:none}
+.fit .top .serif{font-size:clamp(15px,2.4vh,22px)!important}
+.fit .timer{width:clamp(54px,9vh,96px);height:clamp(54px,9vh,96px)}
+.fit .timer span{font-size:clamp(20px,3.6vh,34px)}
+.fit .top button{min-height:0;padding:clamp(6px,1vh,10px) 18px}
+.fit .qtext{flex:none;font-size:clamp(20px,4.6vh,50px);margin:clamp(6px,1.6vh,24px) auto;max-width:32ch}
+.fit .qtext .ml>span+span{font-size:.6em;margin-top:.25em;padding-top:.25em}
+.fit .grid{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr);gap:clamp(8px,1.4vh,16px)}
+.fit .tile{min-height:0;overflow:hidden;font-size:clamp(14px,2.7vh,30px);padding:clamp(8px,1.4vh,22px) clamp(12px,1.6vw,24px);gap:clamp(10px,1.4vw,16px)}
+.fit .tile .ml>span+span{font-size:.7em;margin-top:.2em;padding-top:.2em}
+.fit .tile svg{width:clamp(24px,4.5vh,52px)}
+.fit .tile.ok{outline-width:4px;transform:none}
+.fit .tile.off{transform:none}
+.fit .who{flex:none;margin-top:clamp(6px,1.2vh,16px);padding:clamp(8px,1.4vh,16px) 18px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.fit .who h2{font-size:clamp(16px,2.6vh,24px);margin:0}
+.fit .who .lines{margin:0!important;flex-basis:100%}
+.fit .who .lines .ml>span,.fit .who .lines .ml>span+span{font-size:14px;margin-top:.15em;padding-top:.15em}
+.fit .who .chips{margin:0}
+.fit .who .pick,.fit .who button{min-height:36px;padding:4px 14px}
+.fit .fast span{padding:4px 12px}
+.fit .board{display:flex;flex-direction:column;min-height:0;flex:1}
+.fit .board h1{flex:none;font-size:clamp(26px,5vh,58px);margin-bottom:clamp(8px,2vh,24px)}
+.fit .lb{gap:clamp(4px,.9vh,10px);width:100%;overflow:auto;min-height:0}
+.fit .lb div{font-size:clamp(14px,2.4vh,20px)}
+.fit .lb .fill{height:clamp(26px,5vh,52px)}
+.fit .lb .fill em{line-height:clamp(26px,5vh,52px)}
+.fit .center{margin-top:clamp(8px,2vh,28px);flex:none}
+.fit .center .big{padding:clamp(6px,1.2vh,14px) 30px}
+}
 </style>
 </head>
 <body>
